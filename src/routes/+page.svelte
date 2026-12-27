@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { asset, resolve } from '$app/paths';
 	import Calculator from '#lib/components/Calculator.svelte';
+	import Logo from '#lib/components/Logo.svelte';
 	import { pick } from '#lib/pick.svelte.js';
 	import { PRICING, defaultSpec, priceFrom, rub, type ProductId } from '#lib/pricing.js';
 	import { frameColors, site } from '#lib/site.js';
@@ -89,6 +90,24 @@
 			{ threshold: 0.35 }
 		);
 		io.observe(rail);
+		return () => io.disconnect();
+	});
+
+	// Грузовик ждёт за левым краем и подъезжает, когда до него долистали. Без скрипта просто стоит на месте
+	let road = $state<HTMLElement>();
+	let truck = $state<'parked' | 'away' | 'arriving'>('parked');
+	$effect(() => {
+		if (!road || road.getBoundingClientRect().top < window.innerHeight) return;
+		truck = 'away';
+		const io = new IntersectionObserver(
+			([e]) => {
+				if (!e.isIntersecting) return;
+				truck = 'arriving';
+				io.disconnect();
+			},
+			{ threshold: 0.4 }
+		);
+		io.observe(road);
 		return () => io.disconnect();
 	});
 
@@ -326,9 +345,11 @@
 			{#each steps as st, i (st.title)}
 				<li style:--i={i}>
 					<div class="load">
-						<span class="load__n num" aria-hidden="true">{i + 1}</span>
+						<!-- Цифры сварены из той же трубы, что и мебель, с одной дубовой перекладиной -->
+						<img class="load__n" src={img(`digit-${i + 1}`)} width="170" height="361" alt="" loading="lazy" decoding="async" />
 						<i class="trolley" aria-hidden="true"></i>
 						<img
+							class="load__img"
 							src={img(`step-${i + 1}-360`)}
 							srcset="{img(`step-${i + 1}-360`)} 360w, {img(`step-${i + 1}-640`)} 640w"
 							sizes="(min-width: 1000px) 20vw, 260px"
@@ -346,14 +367,28 @@
 		</ol>
 	</div>
 
-	<aside class="crate" aria-label="Бесплатная доставка">
-		<picture>
-			<source media="(min-width: 760px)" srcset={img('crate-wide')} width="1536" height="432" />
-			<img src={img('crate-m')} width="940" height="626" alt="" loading="lazy" decoding="async" />
-		</picture>
-		<div class="crate__text">
-			<p class="crate__big num">От {rub(site.freeDeliveryFrom)} доставка бесплатно</p>
-			<p>По Москве в пределах МКАД или до транспортной компании.</p>
+	<!-- Доставка: грузовик мастерской. На ПК надпись на тенте, на телефоне над машиной, а на тенте логотип -->
+	<aside class={['road', truck]} aria-label="Бесплатная доставка" bind:this={road}>
+		<div class="truck">
+			<div class="truck__text">
+				<p class="truck__big num"><span>От {rub(site.freeDeliveryFrom)}</span> <span>доставка бесплатно</span></p>
+				<p>По Москве в пределах МКАД или до транспортной компании.</p>
+			</div>
+			<div class="truck__body" aria-hidden="true">
+				<img
+					src={img('truck-800')}
+					srcset="{img('truck-800')} 800w, {img('truck-1516')} 1516w"
+					sizes="(min-width: 900px) min(1200px, 92vw), 100vw"
+					width="1516"
+					height="702"
+					alt=""
+					loading="lazy"
+					decoding="async"
+				/>
+				<img class="rim rim--rear" src={img('rim-rear')} width="146" height="146" alt="" loading="lazy" decoding="async" />
+				<img class="rim rim--front" src={img('rim-front')} width="146" height="146" alt="" loading="lazy" decoding="async" />
+				<span class="truck__logo"><Logo /></span>
+			</div>
 		</div>
 	</aside>
 </section>
@@ -924,17 +959,14 @@
 		padding-top: var(--rail);
 		margin-bottom: 20px;
 	}
-	/* Номер набит краской прямо на бетоне, груз висит перед ним */
+	/* Цифра приварена снизу к балке */
 	.load__n {
 		position: absolute;
 		left: 0;
-		top: calc(var(--rail) + 14px);
-		font-family: var(--font-display);
-		font-weight: 900;
-		font-size: 7.4rem;
-		line-height: 0.8;
-		letter-spacing: -0.02em;
-		mask: url('../lib/assets/tex/brick-worn.webp') center / 420px luminance, linear-gradient(#a0a0a0, #a0a0a0) luminance;
+		top: calc(var(--rail) - 2px);
+		width: 21%;
+		height: auto;
+		filter: drop-shadow(7px 9px 5px rgb(0 0 0 / 0.34));
 	}
 	.trolley {
 		position: absolute;
@@ -950,7 +982,7 @@
 			linear-gradient(#4b5355, #2a2f31 30%, #17191a);
 		box-shadow: 0 4px 6px -2px rgb(0 0 0 / 0.55);
 	}
-	.load img {
+	.load__img {
 		position: relative;
 		display: block;
 		width: 100%;
@@ -978,16 +1010,13 @@
 		.loads li {
 			padding: 0;
 		}
-		.load__n {
-			font-size: clamp(6.6rem, 9cqw, 8.2rem);
-		}
 		.loads h3 {
 			font-size: clamp(1.35rem, 1.9cqw, 1.64rem);
 		}
 	}
 	/* Груз приехал и успокаивается: затухающий маятник */
 	@media (prefers-reduced-motion: no-preference) {
-		.arrived img {
+		.arrived .load__img {
 			animation: settle 2.6s calc(var(--i) * 0.09s) ease-in-out both;
 		}
 	}
@@ -1012,47 +1041,128 @@
 		}
 	}
 
-	/* Ящик стоит на полу мастерской, надпись по трафарету */
-	.crate {
-		position: relative;
-		margin: clamp(48px, 7vw, 96px) var(--inset) 0;
-		color: #1b110a;
-		box-shadow: 0 0 34px 4px rgb(0 0 0 / 0.42);
+	/* ---------- Доставка: грузовик на балке ---------- */
+	.road {
+		--w: calc(100cqw - 20px); /* ширина машины */
+		--go: calc(-1.26 * var(--w)); /* путь до места */
+		--drive: 2.2s cubic-bezier(0.16, 0.72, 0.24, 1);
+		margin-top: clamp(48px, 7vw, 96px);
 	}
-	.crate img {
+	.truck__text {
+		padding-inline: var(--inset);
+		font-size: 1.1rem;
+		font-weight: 600;
+	}
+	.truck__big {
+		margin-bottom: 0.2em;
+		font-family: var(--font-display);
+		font-weight: 900;
+		font-size: clamp(2.2rem, 12cqw, 5rem);
+		line-height: 0.92;
+		letter-spacing: -0.01em;
+		text-transform: uppercase;
+	}
+	.truck__big span {
+		display: block;
+	}
+	.truck__body {
+		position: relative;
+		width: var(--w);
+		margin: 28px 0 0 8px;
+	}
+	/* тень под машиной */
+	.truck__body::before {
+		content: '';
+		position: absolute;
+		inset: auto 3% -1.6% 3%;
+		height: 5%;
+		background:
+			radial-gradient(closest-side, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0)) 12% 50% / 30% 100% no-repeat,
+			radial-gradient(closest-side, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0)) 100% 50% / 30% 100% no-repeat,
+			radial-gradient(closest-side, rgb(0 0 0 / 0.4), rgb(0 0 0 / 0));
+	}
+	.truck__body > img {
+		position: relative;
 		display: block;
 		width: 100%;
 		height: auto;
 	}
-	.crate__text {
+	.truck__body > .rim {
 		position: absolute;
-		inset: 0;
-		display: flex;
-		flex-direction: column;
-		justify-content: flex-end;
-		padding: 0 15% 4.5%;
+		top: 71%;
+		width: 9.63%;
+	}
+	.rim--rear {
+		left: 19.53%;
+	}
+	.rim--front {
+		left: 83.61%;
+	}
+	.truck__logo {
+		position: absolute;
+		left: 20%;
+		top: 13%;
+		width: 26%;
+		color: #1b1408;
 		mix-blend-mode: multiply;
-		font-weight: 600;
-		font-size: clamp(1rem, 1.7cqw, 1.35rem);
-		line-height: 1.35;
 	}
-	.crate__big {
-		margin-bottom: 0.18em;
-		font-family: var(--font-display);
-		font-weight: 900;
-		font-size: clamp(2.1rem, 10.6cqw, 3.6rem);
-		line-height: 0.94;
-		letter-spacing: -0.01em;
-		text-transform: uppercase;
-		text-wrap: balance;
-	}
-	@media (min-width: 760px) {
-		.crate__text {
-			justify-content: center;
-			padding: 0 11%;
+	@media (min-width: 900px) {
+		.road {
+			--w: min(1200px, 100cqw - 2 * var(--gutter));
 		}
-		.crate__big {
-			font-size: clamp(3rem, 6.6cqw, 6.2rem);
+		.truck {
+			position: relative;
+			width: var(--w);
+			margin-inline-start: var(--inset);
+		}
+		.truck__body {
+			margin: 0;
+		}
+		.truck__logo {
+			display: none;
+		}
+		/* поле тента на фото: 66% ширины и 46% высоты машины */
+		.truck__text {
+			position: absolute;
+			z-index: 1;
+			left: 0;
+			top: 0;
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+			width: 66%;
+			height: 45%;
+			padding: 0 0 0 4.4%;
+			color: #1b1408;
+			mix-blend-mode: multiply;
+			font-size: max(16px, calc(var(--w) * 0.0185));
+		}
+		.truck__big {
+			font-size: calc(var(--w) * 0.0595);
+			white-space: nowrap;
+		}
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.away .truck__body,
+		.away .truck__text {
+			transform: translateX(var(--go));
+		}
+		.arriving .truck__body,
+		.arriving .truck__text {
+			transition: transform var(--drive);
+		}
+		/* колесо проходит тот же путь: 1,26 ширины машины при радиусе 0,084 ширины — 860 градусов */
+		.away .rim {
+			rotate: -860deg;
+		}
+		.arriving .rim {
+			transition: rotate var(--drive);
+		}
+	}
+	/* на телефоне едет только машина, надпись на стене стоит */
+	@media (max-width: 899.98px) {
+		.away .truck__text {
+			transform: none;
 		}
 	}
 </style>
