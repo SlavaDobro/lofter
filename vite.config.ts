@@ -3,6 +3,9 @@ import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
+// типы Node в проект не ставим, здесь нужна только переменная окружения
+declare const process: { env: Record<string, string | undefined> };
+
 export default defineConfig({
 	plugins: [
 		tailwindcss(),
@@ -12,7 +15,9 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter()
+			adapter: adapter(),
+			// на GitHub Pages сайт живёт в /lofter, BASE_PATH задаёт workflow
+			paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}` }
 		})
 	]
 });
