@@ -211,7 +211,6 @@
 		height: clamp(300px, min(62cqi, 45vh), 420px);
 		background: var(--color-surface);
 		color: #000;
-		border-start-start-radius: var(--cut);
 		overflow: hidden;
 	}
 	@media (min-width: 960px) {

@@ -1,9 +1,8 @@
 <script lang="ts">
 	import { asset, resolve } from '$app/paths';
 	import Calculator from '#lib/components/Calculator.svelte';
-	import StepHead from '#lib/components/StepHead.svelte';
 	import { pick } from '#lib/pick.svelte.js';
-	import { defaultSpec, estimate, priceFrom, rub, type ProductId } from '#lib/pricing.js';
+	import { PRICING, defaultSpec, estimate, priceFrom, rub, type ProductId } from '#lib/pricing.js';
 	import { frameColors, site } from '#lib/site.js';
 
 	const home = resolve('/');
@@ -13,22 +12,20 @@
 	const heroSpec = defaultSpec('table');
 	const heroEst = estimate(heroSpec);
 
-	const products: { id: ProductId; title: string; text: string; image: string; alt: string; big?: boolean }[] = [
+	const products: { id: ProductId; title: string; text: string; image: string; alt: string }[] = [
 		{
 			id: 'bar',
 			title: 'Барные стойки',
 			text: 'Для кухни, кафе и бара. Длина до 4 м, внизу подножка из той же трубы.',
 			image: 'cat-bar',
-			alt: 'Барная стойка с дубовой столешницей на чёрном стальном каркасе и три табурета',
-			big: true
+			alt: 'Барная стойка с дубовой столешницей на чёрном стальном каркасе и три табурета'
 		},
 		{
 			id: 'table',
 			title: 'Столы и столешницы',
 			text: 'Обеденные, рабочие, переговорные. Щит из массива, слэб с живым краем или со смолой.',
 			image: 'cat-table',
-			alt: 'Стол со столешницей из слэба дуба на чёрных стальных опорах',
-			big: true
+			alt: 'Стол со столешницей из слэба дуба на чёрных стальных опорах'
 		},
 		{
 			id: 'shelf',
@@ -53,26 +50,9 @@
 		}
 	];
 
-	const materials = [
-		{
-			title: 'Дерево',
-			image: 'mat-wood',
-			alt: 'Поверхность дубовой столешницы под маслом',
-			text: 'Сосна, ясень и дуб в щитах толщиной 30, 40 и 60 мм. Покрываем маслом с твёрдым воском или матовым лаком, по желанию тонируем.'
-		},
-		{
-			title: 'Металл',
-			image: 'mat-metal',
-			alt: 'Сварной угол каркаса из чёрной квадратной трубы',
-			text: 'Квадратная труба 20×20, 40×40 и 60×60 мм. Швы зачищаем, каркас красим порошковой краской.'
-		},
-		{
-			title: 'Слэб и смола',
-			image: 'mat-resin',
-			alt: 'Слэб ореха с заливкой дымчатой эпоксидной смолой',
-			text: 'Цельный спил с живым краем. Трещины и «реку» между половинами заливаем эпоксидной смолой и полируем.'
-		}
-	];
+	// Толщины и профили показываем в одном масштабе друг к другу
+	const boards = [30, 40, 60];
+	const tubes = Object.values(PRICING.profile).map((p) => ({ label: p.label, mm: Number.parseInt(p.label, 10) }));
 
 	const steps = [
 		{
@@ -114,15 +94,36 @@
 	<meta property="og:locale" content="ru_RU" />
 	<meta property="og:title" content={title} />
 	<meta property="og:description" content={description} />
-	<meta property="og:image" content={img('hero-1536')} />
-	<link rel="preload" as="image" href={img('hero-1536')} imagesrcset="{img('hero-960')} 960w, {img('hero-1536')} 1536w" imagesizes="(min-width: 960px) 56vw, 100vw" fetchpriority="high" />
+	<meta property="og:image" content={img('wall-1536')} />
+	<link rel="preload" as="image" href={img('wall-m-900')} media="(max-width: 899.98px)" fetchpriority="high" />
+	<link rel="preload" as="image" href={img('wall-1536')} media="(min-width: 900px)" fetchpriority="high" />
 	{@html `<script type="application/ld+json">${jsonLd}</` + `script>`}
 </svelte:head>
 
-<section class="hero">
+<section class="hero on-dark">
+	<!-- Сцена держит пропорции фото и обрезается как object-fit: cover, поэтому краска и размеры не съезжают с кирпича -->
+	<div class="stage">
+		<picture>
+			<source media="(max-width: 899.98px)" srcset={img('wall-m-900')} width="900" height="1350" />
+			<img
+				src={img('wall-1536')}
+				width="1536"
+				height="1024"
+				alt="Стол с дубовой столешницей на чёрном стальном каркасе у старой кирпичной стены"
+				fetchpriority="high"
+			/>
+		</picture>
+		<div class="paint">
+			<h1>Мебель лофт <span>по вашим</span> <span>размерам</span></h1>
+		</div>
+		<!-- Размеры мелом на стене: тот же язык, что у чертежа в калькуляторе -->
+		<div class="chalk num" aria-hidden="true">
+			<span class="chalk__w"><b>{heroSpec.length}</b></span>
+			<span class="chalk__h"><b>{heroSpec.height}</b></span>
+		</div>
+	</div>
 	<div class="hero__text">
-		<h1>Мебель лофт по вашим размерам</h1>
-		<p class="hero__lead">
+		<p>
 			Варим каркасы из стальной трубы и собираем столешницы из массива в мастерской в Москве. Стол,
 			стойку или стеллаж можно посчитать прямо здесь.
 		</p>
@@ -131,73 +132,51 @@
 			<a class="link" href="{home}#izdeliya">Смотреть изделия</a>
 		</div>
 	</div>
-
-	<figure class="hero__figure">
-		<div class="hero__photo">
-			<img
-				src={img('hero-1536')}
-				srcset="{img('hero-960')} 960w, {img('hero-1536')} 1536w"
-				sizes="(min-width: 960px) 56vw, 100vw"
-				width="1536"
-				height="1024"
-				alt="Стол с дубовой столешницей на чёрном стальном каркасе у бетонной стены, вид спереди"
-				fetchpriority="high"
-			/>
-			<!-- Размерные линии поверх фото: тот же язык, что у чертежа в калькуляторе -->
-			<svg class="hero__dims" viewBox="0 0 150 100" aria-hidden="true">
-				<path class="d d1" pathLength="1" d="M30.45 49.5V39.5" />
-				<path class="d d1" pathLength="1" d="M119.25 49.5V39.5" />
-				<path class="d d2" pathLength="1" d="M30.45 42H119.25" />
-				<path class="d t d3" pathLength="1" d="M29.45 43L31.45 41M118.25 43L120.25 41" />
-				<path class="d d4" pathLength="1" d="M121.5 51.5H132.5" />
-				<path class="d d4" pathLength="1" d="M118 88.7H132.5" />
-				<path class="d d5" pathLength="1" d="M129.5 51.5V88.7" />
-				<path class="d t d6" pathLength="1" d="M128.5 52.5L130.5 50.5M128.5 89.7L130.5 87.7" />
-			</svg>
-			<span class="hero__mark hero__mark--w num" aria-hidden="true">{heroSpec.length}</span>
-			<span class="hero__mark hero__mark--h num" aria-hidden="true">{heroSpec.height}</span>
-		</div>
-		<figcaption>
-			На фото: дуб {heroSpec.thickness} мм, каркас 40×40 мм,
-			<span class="num nw">{heroSpec.length} × {heroSpec.depth} × {heroSpec.height} мм</span>. По калькулятору
-			<span class="num nw">{rub(heroEst.low).replace('\u00A0₽', '')} – {rub(heroEst.high)}</span>.
-		</figcaption>
-	</figure>
 </section>
 
-<section class="section" aria-labelledby="izdeliya">
-	<StepHead id="izdeliya">Изделия</StepHead>
-	<div class="wrap">
-		<ul class="products">
-			{#each products as p (p.id)}
-				<li class={{ big: p.big }}>
-					<a class="product" href="{home}#raschet" onclick={() => (pick.product = p.id)}>
-						<span class="ph">
-							<img
-								src={img(`${p.image}-560`)}
-								srcset="{img(`${p.image}-560`)} 560w, {img(`${p.image}-1000`)} 1000w"
-								sizes={p.big ? '(min-width: 760px) 50vw, 100vw' : '(min-width: 760px) 33vw, 100vw'}
-								width="1000"
-								height="1000"
-								alt={p.alt}
-								loading="lazy"
-								decoding="async"
-							/>
-							<span class="tab num">от {rub(priceFrom(p.id))}</span>
-						</span>
+<div class="beam" aria-hidden="true"></div>
+
+<section class="tex-concrete goods" aria-labelledby="izdeliya">
+	<p class="caption">
+		Стол на фото: дуб {heroSpec.thickness}&nbsp;мм, каркас 40×40&nbsp;мм,
+		<span class="num nw">{heroSpec.length} × {heroSpec.depth} × {heroSpec.height} мм</span>. По калькулятору
+		<span class="num nw">{rub(heroEst.low).replace('\u00A0₽', '')} – {rub(heroEst.high)}</span>.
+	</p>
+	<h2 class="sign" id="izdeliya">Изделия</h2>
+	<!-- Стальная перегородка с переплётом: каркас из той же трубы, что и мебель -->
+	<ul class="partition">
+		{#each products as p (p.id)}
+			<li class="pane pane--{p.id}">
+				<a href="{home}#raschet" onclick={() => (pick.product = p.id)}>
+					<span class="pane__glass">
+						<img
+							src={img(`${p.image}-560`)}
+							srcset="{img(`${p.image}-560`)} 560w, {img(`${p.image}-1000`)} 1000w"
+							sizes={p.id === 'bar' ? '(min-width: 900px) 50vw, 100vw' : '(min-width: 900px) 34vw, (min-width: 600px) 50vw, 100vw'}
+							width="1000"
+							height="1000"
+							alt={p.alt}
+							loading="lazy"
+							decoding="async"
+						/>
+					</span>
+					<div class="pane__plate">
 						<h3>{p.title}</h3>
-						<span class="product__text">{p.text}</span>
-						<span class="product__go">Рассчитать</span>
-					</a>
-				</li>
-			{/each}
-		</ul>
-	</div>
+						<span class="pane__price num">от {rub(priceFrom(p.id))}</span>
+						<span class="pane__text">{p.text}</span>
+						<span class="pane__go">Рассчитать</span>
+					</div>
+				</a>
+			</li>
+		{/each}
+	</ul>
 </section>
 
-<section class="section section--dark on-dark" aria-labelledby="raschet">
-	<StepHead id="raschet" flip>Расчёт стоимости</StepHead>
+<div class="beam" aria-hidden="true"></div>
+
+<section class="tex-steel on-dark shop" aria-labelledby="raschet">
 	<div class="wrap">
+		<h2 class="sign" id="raschet">Расчёт стоимости</h2>
 		<p class="intro">
 			Выберите изделие, задайте размеры и материалы. Цена и чертёж пересчитываются сразу.
 		</p>
@@ -205,494 +184,772 @@
 	</div>
 </section>
 
-<section class="section" aria-labelledby="materialy">
-	<StepHead id="materialy">Материалы</StepHead>
-	<div class="wrap">
-		<ul class="materials">
-			{#each materials as m (m.title)}
-				<li>
-					<div class="ph">
-						<img
-							src={img(`${m.image}-560`)}
-							srcset="{img(`${m.image}-560`)} 560w, {img(`${m.image}-1000`)} 1000w"
-							sizes="(min-width: 760px) 33vw, 100vw"
-							width="1000"
-							height="1000"
-							alt={m.alt}
-							loading="lazy"
-							decoding="async"
-						/>
-						<h3 class="tab">{m.title}</h3>
-					</div>
-					<p>{m.text}</p>
-				</li>
+<div class="beam" aria-hidden="true"></div>
+
+<section class="tex-concrete stock" aria-labelledby="materialy">
+	<h2 class="sign" id="materialy">Материалы</h2>
+
+	<div class="wood">
+		<div class="stock__text">
+			<h3>Дерево</h3>
+			<p>
+				Сосна, ясень и дуб. Покрываем маслом с твёрдым воском или матовым лаком, по желанию тонируем.
+			</p>
+		</div>
+		<ul class="boards" aria-label="Толщина щита">
+			{#each boards as mm (mm)}
+				<li style:--mm={mm}><span class="num">{mm}&nbsp;мм</span><i></i></li>
 			{/each}
 		</ul>
+	</div>
 
-		<div class="colors">
-			<div class="colors__text">
-				<h3>Цвета каркаса</h3>
-				<p>Семь цветов держим в работе. Другой оттенок подберём по каталогу RAL.</p>
-			</div>
-			<ul class="colors__list">
-				{#each frameColors as c (c.id)}
-					<li><i style:background={c.hex}></i>{c.label}</li>
-				{/each}
-			</ul>
+	<div class="pair">
+		<figure>
+			<img
+				src={img('mat-metal-560')}
+				srcset="{img('mat-metal-560')} 560w, {img('mat-metal-1000')} 1000w"
+				sizes="(min-width: 760px) 50vw, 100vw"
+				width="1000"
+				height="1000"
+				alt="Сварной угол каркаса из чёрной квадратной трубы"
+				loading="lazy"
+				decoding="async"
+			/>
+			<figcaption>
+				<h3>Металл</h3>
+				<p>Квадратная труба. Швы зачищаем, каркас красим порошковой краской.</p>
+				<ul class="tubes" aria-label="Сечение трубы">
+					{#each tubes as t (t.label)}
+						<li style:--mm={t.mm}><i></i><span class="num">{t.label}</span></li>
+					{/each}
+				</ul>
+			</figcaption>
+		</figure>
+		<figure>
+			<img
+				src={img('mat-resin-560')}
+				srcset="{img('mat-resin-560')} 560w, {img('mat-resin-1000')} 1000w"
+				sizes="(min-width: 760px) 50vw, 100vw"
+				width="1000"
+				height="1000"
+				alt="Слэб ореха с заливкой дымчатой эпоксидной смолой"
+				loading="lazy"
+				decoding="async"
+			/>
+			<figcaption>
+				<h3>Слэб и смола</h3>
+				<p>
+					Цельный спил с живым краем. Трещины и «реку» между половинами заливаем эпоксидной смолой и
+					полируем.
+				</p>
+			</figcaption>
+		</figure>
+	</div>
+
+	<div class="colors">
+		<div class="stock__text">
+			<h3>Цвета каркаса</h3>
+			<p>Семь цветов держим в работе. Другой оттенок подберём по каталогу RAL.</p>
 		</div>
+		<!-- Семь крашеных труб -->
+		<ul class="rack">
+			{#each frameColors as c (c.id)}
+				<li><i style:background-color={c.hex}></i><span>{c.label}</span></li>
+			{/each}
+		</ul>
 	</div>
 </section>
 
-<section class="section" aria-labelledby="raboty">
-	<StepHead id="raboty" flip>Работы</StepHead>
-	<div class="wrap works">
+<div class="beam" aria-hidden="true"></div>
+
+<section class="works" aria-labelledby="raboty">
+	<h2 class="sign" id="raboty">Работы</h2>
+	<div class="works__grid">
 		<figure>
-			<span class="ph ph--wide">
-				<img
-					src={img('work-cafe-800')}
-					srcset="{img('work-cafe-800')} 800w, {img('work-cafe-1536')} 1536w"
-					sizes="(min-width: 760px) 50vw, 100vw"
-					width="1536"
-					height="1024"
-					alt="Кофейня: длинная барная стойка из дуба на чёрном каркасе и стеллаж за ней"
-					loading="lazy"
-					decoding="async"
-				/>
-			</span>
+			<img
+				src={img('work-cafe-800')}
+				srcset="{img('work-cafe-800')} 800w, {img('work-cafe-1536')} 1536w"
+				sizes="(min-width: 900px) 58vw, 100vw"
+				width="1536"
+				height="1024"
+				alt="Кофейня: длинная барная стойка из дуба на чёрном каркасе и стеллаж за ней"
+				loading="lazy"
+				decoding="async"
+			/>
 			<figcaption>Кофейня: барная стойка, четыре стула и стеллаж за стойкой</figcaption>
 		</figure>
 		<figure>
-			<span class="ph ph--wide">
-				<img
-					src={img('work-office-800')}
-					srcset="{img('work-office-800')} 800w, {img('work-office-1536')} 1536w"
-					sizes="(min-width: 760px) 50vw, 100vw"
-					width="1536"
-					height="1024"
-					alt="Переговорная: большой дубовый стол на стальных опорах и стеллаж вдоль стены"
-					loading="lazy"
-					decoding="async"
-				/>
-			</span>
+			<img
+				src={img('work-office-800')}
+				srcset="{img('work-office-800')} 800w, {img('work-office-1536')} 1536w"
+				sizes="(min-width: 900px) 42vw, 100vw"
+				width="1536"
+				height="1024"
+				alt="Переговорная: большой дубовый стол на стальных опорах и стеллаж вдоль стены"
+				loading="lazy"
+				decoding="async"
+			/>
 			<figcaption>Офис: стол для переговоров и стеллаж вдоль стены</figcaption>
 		</figure>
-		{#if site.demo}
-			<p class="demo">Фотографии на странице временные. Заменим их снимками ваших работ.</p>
-		{/if}
 	</div>
+	{#if site.demo}
+		<p class="demo">Фотографии на странице временные. Заменим их снимками ваших работ.</p>
+	{/if}
 </section>
 
-<section class="section" aria-labelledby="zakaz">
-	<StepHead id="zakaz">Как заказать</StepHead>
-	<div class="wrap order">
-		<ol class="steps">
-			{#each steps as s, i (s.title)}
-				<li>
-					<span class="steps__n num" aria-hidden="true">{i + 1}</span>
-					<div>
-						<h3>{s.title}</h3>
-						<p>{s.text}</p>
-					</div>
-				</li>
-			{/each}
-		</ol>
-		<aside class="delivery">
-			<p class="delivery__sum num">от {rub(site.freeDeliveryFrom)}</p>
-			<p>При заказе на эту сумму доставка по Москве в пределах МКАД или до транспортной компании бесплатная.</p>
-		</aside>
-	</div>
+<section class="tex-concrete order" aria-labelledby="zakaz">
+	<h2 class="sign" id="zakaz">Как заказать</h2>
+	<!-- Шаги нанизаны на трубу, как распаечные коробки на проводку в цеху -->
+	<ol class="line">
+		{#each steps as st, i (st.title)}
+			<li>
+				<span class="line__box num" aria-hidden="true">{i + 1}</span>
+				<div>
+					<h3>{st.title}</h3>
+					<p>{st.text}</p>
+				</div>
+			</li>
+		{/each}
+	</ol>
 </section>
+
+<aside class="delivery" aria-label="Бесплатная доставка">
+	<p class="delivery__sum num">от {rub(site.freeDeliveryFrom)}</p>
+	<p>При заказе на эту сумму доставка по Москве в пределах МКАД или до транспортной компании бесплатная.</p>
+</aside>
 
 <style>
-	/* Первый экран */
+	/* ---------- Первый экран: краска по кирпичу ---------- */
 	.hero {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 32px;
-		padding-block: clamp(16px, 3vw, 40px) clamp(48px, 7vw, 96px);
+		--h: clamp(690px, 100svh, 186cqw);
+		--sw: max(100cqw, calc(var(--h) / 1.5)); /* ширина сцены, фото 2:3 */
+		--sh: calc(var(--sw) * 1.5);
+		--off: calc((var(--sw) - 100cqw) / 2);
+		position: relative;
+		height: var(--h);
+		overflow: hidden;
+		background: var(--color-brick);
+		color: var(--color-paint);
+	}
+	.stage {
+		position: absolute;
+		bottom: 0;
+		left: calc(-1 * var(--off));
+		width: var(--sw);
+		height: var(--sh);
+	}
+	.stage img {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+	/* Тень под текстом: светлая краска читается и на освещённом кирпиче, и на полу */
+	.stage picture::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(rgb(18 10 8 / 0.42) 58%, rgb(18 10 8 / 0) 76%);
+	}
+	/* Маска снята с рельефа этого же фото: в швах и щербинах краски нет. Второй слой держит буквы читаемыми */
+	.paint {
+		position: absolute;
+		inset: 0;
+		mask:
+			url('../lib/assets/tex/wall-m-worn.webp') center / 100% 100% luminance,
+			linear-gradient(#737373, #737373) luminance;
+	}
+	h1 {
+		position: absolute;
+		left: calc(var(--off) + var(--inset));
+		top: calc(var(--sh) - var(--h) + 88px);
+		font-size: 16.9cqw;
+		line-height: 0.86;
+		letter-spacing: -0.02em;
+		white-space: nowrap;
+	}
+	h1 span {
+		display: block;
 	}
 	.hero__text {
-		padding-inline: var(--inset) var(--gutter);
-		align-self: center;
-	}
-	.hero h1 {
-		font-size: clamp(3.1rem, 7.6vw, 6.4rem);
-		line-height: 0.94;
-		letter-spacing: -0.01em;
-		max-width: 9.5ch;
-	}
-	.hero__lead {
-		margin-top: 24px;
-		max-width: 44ch;
-		font-size: 1.15rem;
+		position: absolute;
+		top: calc(88px + 16.9cqw * 2.58 + 20px);
+		left: var(--inset);
+		right: var(--gutter);
+		max-width: 27rem;
+		font-size: 1.1rem;
+		font-weight: 500;
+		text-shadow: 0 1px 10px rgb(30 12 8 / 0.75);
 	}
 	.hero__actions {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 16px 28px;
-		margin-top: 32px;
+		gap: 10px 28px;
+		margin-top: 20px;
+		text-shadow: none;
 	}
 	.hero__actions .link {
 		display: inline-flex;
 		align-items: center;
 		min-height: 44px;
+		font-weight: 600;
 	}
-	.hero__figure {
-		min-width: 0;
-		padding-inline-start: var(--gutter);
+
+	/* На телефоне изделия и так сразу под первым экраном */
+	@media (max-width: 599.98px) {
+		.hero__actions .link {
+			display: none;
+		}
 	}
-	.hero__photo {
-		position: relative;
-		border-start-start-radius: var(--cut);
-		overflow: hidden;
-		background: #cfd0cd;
+	@media (max-width: 359.98px) {
+		.chalk {
+			display: none;
+		}
 	}
-	.hero__photo img {
-		display: block;
-		width: 100%;
-		height: auto;
-	}
-	.hero__dims {
+
+	/* Размерные линии мелом. Координаты в процентах от фото */
+	.chalk span {
 		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
+		color: var(--color-paint);
+		filter: drop-shadow(0 0 3px rgb(30 12 8 / 0.8));
 	}
-	.d {
-		fill: none;
-		stroke: #000;
-		stroke-width: 0.34;
-		stroke-dasharray: 1;
-	}
-	.d.t {
-		stroke-width: 0.5;
-	}
-	.hero__mark {
+	.chalk b {
 		position: absolute;
 		font-family: var(--font-display);
-		font-weight: 700;
-		font-size: clamp(1.05rem, 2.1vw, 1.9rem);
+		font-weight: 800;
+		font-size: clamp(1.15rem, 2.1cqw, 2rem);
 		line-height: 1;
 	}
-	.hero__mark--w {
-		left: 49.9%;
-		top: 37%;
-		transform: translate(-50%, -50%);
+	.chalk__w {
+		left: var(--tx1);
+		width: calc(var(--tx2) - var(--tx1));
+		top: calc(var(--ty1) - 4.6%);
+		height: 3.4%;
+		border-inline: 2px solid;
+		background: linear-gradient(currentColor, currentColor) center 35% / 100% 2px no-repeat;
 	}
-	.hero__mark--h {
-		left: 90.3%;
-		top: 70.1%;
-		transform: translate(-50%, -50%) rotate(-90deg);
+	.chalk__w b {
+		left: 50%;
+		bottom: calc(65% + 8px);
+		translate: -50% 0;
 	}
-	.hero figcaption {
-		margin-top: 12px;
-		padding-inline-end: var(--gutter);
-		color: var(--color-text-muted);
-		font-size: 0.94rem;
+	.chalk__h {
+		display: none;
+		left: calc(var(--tx2) + 1.4%);
+		width: 2.2%;
+		top: var(--ty1);
+		height: calc(var(--ty2) - var(--ty1));
+		border-block: 2px solid;
+		background: linear-gradient(currentColor, currentColor) 70% center / 2px 100% no-repeat;
 	}
-	@media (min-width: 960px) {
+	.chalk__h b {
+		left: calc(70% + 6px);
+		top: 50%;
+		translate: 0 -50%;
+		writing-mode: vertical-rl;
+		rotate: 180deg;
+	}
+	.stage {
+		--tx1: 12.5%;
+		--tx2: 88.2%;
+		--ty1: 75.4%;
+		--ty2: 93.1%;
+	}
+	@media (min-width: 900px) {
 		.hero {
-			grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
-			gap: 48px;
-			align-items: center;
+			--h: clamp(660px, 100svh, 66cqw);
+			--sw: max(100cqw, calc(var(--h) * 1.5));
+			--sh: calc(var(--sw) / 1.5);
+			--off: calc(var(--sw) - 100cqw); /* фото прижато вправо: стол всегда в кадре */
+			/* третий предел: самая длинная нижняя строка не доходит до стола */
+			--fs: min(
+				11.4cqw,
+				calc(var(--h) * 0.205),
+				calc((100cqw - 0.4615 * var(--sw) - var(--inset) - 24px) / 4.05)
+			);
+		}
+		.stage {
+			--tx1: 53.85%;
+			--tx2: 93.2%;
+			--ty1: 67.9%;
+			--ty2: 90%;
+		}
+		.stage picture::after {
+			background: linear-gradient(90deg, rgb(18 10 8 / 0.58) 20%, rgb(18 10 8 / 0) 56%);
+		}
+		.paint {
+			mask:
+				url('../lib/assets/tex/wall-worn.webp') center / 100% 100% luminance,
+				linear-gradient(#737373, #737373) luminance;
+		}
+		h1 {
+			top: calc(var(--sh) - var(--h) + 104px);
+			font-size: var(--fs);
 		}
 		.hero__text {
-			padding-inline-end: 0;
+			top: calc(104px + var(--fs) * 2.58 + 22px);
+			right: auto;
+			max-width: min(29rem, 42cqw);
+			font-size: 1.15rem;
 		}
-		.hero__figure {
-			padding-inline-start: 0;
+		.chalk__h {
+			display: block;
 		}
 	}
-	/* Один акцент первого экрана: размеры «прочерчиваются» поверх фото */
+	/* Одно движение при загрузке: мел прочерчивает размеры */
 	@media (prefers-reduced-motion: no-preference) {
-		.d {
-			animation: draw 0.5s var(--ease-out) both;
+		.chalk__w {
+			animation: chalk-w 0.9s 0.35s var(--ease-out) both;
 		}
-		.d1 {
-			animation-delay: 0.35s;
-		}
-		.d2 {
-			animation-delay: 0.55s;
-			animation-duration: 0.8s;
-		}
-		.d3 {
-			animation-delay: 1.2s;
-			animation-duration: 0.2s;
-		}
-		.d4 {
-			animation-delay: 1.05s;
-		}
-		.d5 {
-			animation-delay: 1.25s;
-			animation-duration: 0.6s;
-		}
-		.d6 {
-			animation-delay: 1.7s;
-			animation-duration: 0.2s;
-		}
-		.hero__mark {
-			animation: mark 0.4s ease-out both;
-		}
-		.hero__mark--w {
-			animation-delay: 1.15s;
-		}
-		.hero__mark--h {
-			animation-delay: 1.7s;
+		.chalk__h {
+			animation: chalk-h 0.7s 1s var(--ease-out) both;
 		}
 	}
-	@keyframes draw {
+	@keyframes chalk-w {
 		from {
-			stroke-dashoffset: 1;
+			clip-path: inset(-60px 100% -10px -4px);
 		}
 		to {
-			stroke-dashoffset: 0;
+			clip-path: inset(-60px -4px -10px -4px);
 		}
 	}
-	@keyframes mark {
+	@keyframes chalk-h {
 		from {
-			opacity: 0;
+			clip-path: inset(-4px -90px 100% -4px);
 		}
 		to {
-			opacity: 1;
+			clip-path: inset(-4px -90px -4px -4px);
 		}
 	}
 
-	/* Разделы */
-	.section {
-		padding-block: clamp(40px, 6vw, 80px);
+	/* ---------- Изделия: стальная перегородка ---------- */
+	.caption {
+		padding: 28px var(--inset) 0;
+		color: var(--color-text-muted);
 	}
-	.section--dark {
-		background: var(--color-dark);
+	.goods .sign {
+		padding: clamp(48px, 7vw, 96px) var(--inset) clamp(24px, 3vw, 40px);
+	}
+	.partition {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--bar);
+		padding: var(--bar);
+		background: var(--color-dark-2);
+	}
+	.pane {
+		min-width: 0;
+		background: #0c0d0e;
+	}
+	.pane a {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
 		color: var(--color-on-dark);
-		padding-block: clamp(48px, 7vw, 96px);
+		text-decoration: none;
 	}
-	.intro {
-		max-width: 52ch;
-		margin-bottom: clamp(28px, 4vw, 48px);
-		font-size: 1.15rem;
-		color: var(--color-on-dark-muted);
-	}
-
-	/* Фото с одним скруглённым углом и «вкладкой» в углу — приёмы из макета */
-	.ph {
+	.pane a:focus-visible {
 		position: relative;
+		z-index: 1;
+		outline-color: var(--color-accent);
+	}
+	.pane__glass {
+		flex: 1 1 auto;
 		display: block;
+		aspect-ratio: 5 / 4;
+		min-height: 0;
 		overflow: hidden;
-		border-start-start-radius: var(--cut);
-		background: #cfd0cd;
-		aspect-ratio: 1;
+		perspective: 1400px;
 	}
-	.ph--wide {
-		aspect-ratio: 3 / 2;
-	}
-	.ph img {
+	.pane__glass img {
 		display: block;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		outline: 1px solid rgb(0 0 0 / 0.1);
-		outline-offset: -1px;
+		transition: transform 0.5s var(--ease-out);
 	}
-	.tab {
-		position: absolute;
-		inset-inline-end: 0;
-		inset-block-end: 0;
-		padding: 12px 18px 8px 26px;
-		border-start-start-radius: 26px;
-		background: var(--color-bg);
+	.pane__plate {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 4px 16px;
+		align-items: baseline;
+		padding: 16px 18px 10px;
+		background: var(--color-dark-2);
+	}
+	.pane h3 {
+		font-size: clamp(1.4rem, 7.2cqw, 1.75rem);
+	}
+	.pane__price {
 		font-family: var(--font-display);
-		font-weight: 700;
+		font-weight: 800;
 		font-size: 1.35rem;
 		line-height: 1;
-		text-transform: uppercase;
+		color: var(--color-accent);
+		white-space: nowrap;
 	}
-
-	.products {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 40px 24px;
+	.pane__text {
+		grid-column: 1 / -1;
+		max-width: 44ch;
+		color: var(--color-on-dark-muted);
 	}
-	.product {
-		display: block;
-		color: inherit;
-		text-decoration: none;
-	}
-	.product h3 {
-		margin-top: 16px;
-		font-size: 1.9rem;
-	}
-	.product__text {
-		display: block;
-		margin-top: 8px;
-		max-width: 42ch;
-		color: var(--color-text-muted);
-	}
-	.product__go {
+	.pane__go {
+		grid-column: 1 / -1;
 		display: inline-flex;
 		align-items: center;
 		min-height: 44px;
 		font-weight: 600;
 		text-decoration: underline;
 		text-decoration-thickness: from-font;
-		text-underline-offset: 0.18em;
+		text-underline-offset: 0.2em;
 	}
-	.product .ph img {
-		transition: scale 0.5s var(--ease-out);
+	@media (min-width: 600px) {
+		.partition {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.pane--bar {
+			grid-column: 1 / -1;
+		}
+		.pane--bar .pane__glass {
+			aspect-ratio: 16 / 9;
+		}
 	}
+	@media (min-width: 900px) {
+		.partition {
+			grid-template-columns: repeat(12, minmax(0, 1fr));
+		}
+		.pane h3 {
+			font-size: clamp(1.5rem, 2.2cqw, 2.2rem);
+		}
+		.pane--bar {
+			grid-column: span 7;
+		}
+		.pane--table {
+			grid-column: span 5;
+		}
+		.pane--shelf,
+		.pane--stool,
+		.pane--reception {
+			grid-column: span 4;
+		}
+		.pane--bar .pane__glass,
+		.pane--table .pane__glass {
+			aspect-ratio: auto;
+			height: clamp(360px, 40cqw, 640px);
+		}
+	}
+	/* Створка открывается на горизонтальной оси, как в заводском окне */
 	@media (hover: hover) and (pointer: fine) {
-		.product:hover .ph img {
-			scale: 1.03;
+		.pane a:hover .pane__glass img {
+			transform: rotateX(-14deg) scale(0.97);
 		}
-		.product:hover .product__go {
-			text-decoration-thickness: 2px;
+		.pane a:hover .pane__go {
+			color: var(--color-accent);
 		}
 	}
-	@media (min-width: 760px) {
-		.products {
-			grid-template-columns: repeat(6, minmax(0, 1fr));
-		}
-		.products li {
-			grid-column: span 2;
-		}
-		.products li.big {
-			grid-column: span 3;
-		}
-		.products li.big .ph {
-			aspect-ratio: 4 / 3;
+	@media (prefers-reduced-motion: reduce) {
+		.pane a:hover .pane__glass img {
+			transform: none;
 		}
 	}
 
-	.materials {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 32px 24px;
+	/* ---------- Расчёт ---------- */
+	.shop {
+		padding-block: clamp(56px, 8vw, 112px);
 	}
-	.materials p {
-		margin-top: 14px;
-		max-width: 44ch;
+	.intro {
+		max-width: 46ch;
+		margin: 24px 0 clamp(36px, 5vw, 64px);
+		font-size: 1.2rem;
+		color: var(--color-on-dark-muted);
 	}
-	.materials .tab {
-		color: var(--color-text);
+
+	/* ---------- Материалы в натуре ---------- */
+	.stock .sign {
+		padding: clamp(56px, 8vw, 112px) var(--inset) clamp(28px, 4vw, 56px);
 	}
-	.materials .ph {
-		aspect-ratio: 3 / 2;
+	.stock h3 {
+		font-size: clamp(2rem, 3.4cqw, 3rem);
 	}
-	@media (min-width: 760px) {
-		.materials {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
-		}
-		.materials .ph {
-			aspect-ratio: 1;
-		}
+	.stock p {
+		margin-top: 12px;
+		max-width: 40ch;
+		font-size: 1.1rem;
 	}
+	.stock__text {
+		padding-inline: var(--inset) var(--gutter);
+	}
+	.wood,
 	.colors {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: 20px 48px;
-		margin-top: clamp(40px, 6vw, 72px);
-		padding-top: 28px;
-		border-top: var(--line) solid var(--color-line);
+		gap: 28px;
 	}
-	.colors h3 {
-		font-size: 1.9rem;
-	}
-	.colors__text p {
-		margin-top: 8px;
-		max-width: 36ch;
-		color: var(--color-text-muted);
-	}
-	.colors__list {
+	.boards {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-		gap: 16px 12px;
+		gap: 14px;
+		padding-inline-start: var(--gutter);
 	}
-	.colors__list li {
-		font-size: 0.94rem;
+	.boards li {
+		display: flex;
+		align-items: center;
+		gap: 16px;
 	}
-	.colors__list i {
-		display: block;
-		aspect-ratio: 1;
-		margin-bottom: 8px;
-		border-start-start-radius: 26px;
-		box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14);
+	.boards span {
+		flex: 0 0 3.6rem;
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: 1.35rem;
+		white-space: nowrap;
 	}
-	@media (min-width: 900px) {
-		.colors {
-			grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
-		}
+	.boards i {
+		flex: 1 1 auto;
+		height: calc(var(--mm) * var(--k, 1.2px));
+		background: #b98a55 url('../lib/assets/tex/oak.webp') left center / 1200px auto;
+		box-shadow:
+			inset 0 1px 0 rgb(255 255 255 / 0.35),
+			0 10px 14px -6px rgb(0 0 0 / 0.45);
 	}
-
-	.works {
+	.boards li:nth-child(2) i {
+		background-position: -260px 30%;
+	}
+	.boards li:nth-child(3) i {
+		background-position: -90px 78%;
+	}
+	.pair {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: 32px 24px;
+		gap: 40px var(--bar);
+		margin-top: clamp(48px, 7vw, 96px);
 	}
-	.works figcaption {
-		margin-top: 12px;
-		color: var(--color-text-muted);
+	.pair img {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 3 / 2;
+		object-fit: cover;
 	}
-	.demo {
-		padding: 10px 14px;
-		border: 1.5px dashed var(--color-text);
-		font-size: 0.94rem;
-		justify-self: start;
+	.pair figcaption {
+		padding: 22px var(--gutter) 0;
+	}
+	.tubes {
+		display: flex;
+		align-items: flex-end;
+		gap: 28px;
+		margin-top: 22px;
+	}
+	.tubes li {
+		display: grid;
+		justify-items: start;
+		gap: 8px;
+	}
+	.tubes i {
+		width: calc(var(--mm) * 1.2px);
+		height: calc(var(--mm) * 1.2px);
+		border: 4px solid var(--color-dark-2);
+	}
+	.tubes span {
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: 1.2rem;
+	}
+	.colors {
+		padding-block: clamp(56px, 8vw, 104px) clamp(56px, 8vw, 112px);
+	}
+	.rack {
+		display: grid;
+		gap: 10px;
+		padding-inline-start: var(--gutter);
+	}
+	.rack li {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+	}
+	.rack span {
+		order: -1;
+		flex: 0 0 7.2rem;
+		font-weight: 600;
+	}
+	/* объём квадратной трубы: светлая верхняя кромка, тёмный низ */
+	.rack i {
+		flex: 1 1 auto;
+		height: 34px;
+		background-image: linear-gradient(
+			rgb(255 255 255 / 0.34) 0 4px,
+			rgb(255 255 255 / 0) 4px 80%,
+			rgb(0 0 0 / 0.28) 80%
+		);
+		box-shadow: 0 8px 12px -6px rgb(0 0 0 / 0.45);
 	}
 	@media (min-width: 760px) {
-		.works {
+		.pair {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
-		.works .demo {
-			grid-column: 1 / -1;
+		.pair img {
+			aspect-ratio: 4 / 3;
+		}
+		.pair figure:first-child figcaption {
+			padding-inline-start: var(--inset);
+		}
+	}
+	@media (min-width: 900px) {
+		.wood,
+		.colors {
+			grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr);
+			align-items: center;
+		}
+		.boards {
+			--k: 1.9px;
+			gap: 20px;
+			padding: 0;
+		}
+		.rack {
+			padding: 0;
 		}
 	}
 
-	.order {
+	/* ---------- Работы ---------- */
+	.works {
+		background: var(--color-dark-2);
+		color: var(--color-on-dark);
+		padding-bottom: clamp(32px, 4vw, 56px);
+	}
+	.works .sign {
+		padding: clamp(56px, 8vw, 112px) var(--inset) clamp(28px, 4vw, 48px);
+	}
+	.works__grid {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: 40px 64px;
+		gap: 32px var(--bar);
 	}
-	.steps li {
-		display: grid;
-		grid-template-columns: 56px minmax(0, 1fr);
-		gap: 4px 16px;
-		padding-block: 18px;
-		border-bottom: 1px solid var(--color-line-soft);
+	.works img {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 3 / 2;
+		object-fit: cover;
 	}
-	.steps li:first-child {
-		padding-top: 0;
+	.works figcaption {
+		padding: 14px var(--gutter) 0;
+		color: var(--color-on-dark-muted);
 	}
-	.steps__n {
-		font-family: var(--font-display);
-		font-weight: 800;
-		font-size: 3.2rem;
-		line-height: 0.9;
-	}
-	.steps h3 {
-		font-size: 1.6rem;
-	}
-	.steps p {
-		margin-top: 6px;
-		max-width: 56ch;
-		color: var(--color-text-muted);
-	}
-	.delivery {
-		align-self: start;
-		padding: 28px 28px 30px;
-		border: var(--line) solid var(--color-line);
-		border-start-start-radius: var(--cut);
-		max-width: 420px;
-	}
-	.delivery__sum {
-		margin-bottom: 10px;
-		font-family: var(--font-display);
-		font-weight: 800;
-		font-size: clamp(2.2rem, 4.4vw, 3rem);
-		line-height: 1;
+	.demo {
+		margin: 32px var(--inset) 0;
+		padding: 10px 14px;
+		border: 1.5px dashed var(--color-steel-line);
+		width: fit-content;
 	}
 	@media (min-width: 900px) {
-		.order {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 0.55fr);
+		.works__grid {
+			grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+		}
+		.works img {
+			aspect-ratio: auto;
+			height: clamp(380px, 40cqw, 720px);
+		}
+		.works figure:first-child figcaption {
+			padding-inline-start: var(--inset);
+		}
+	}
+
+	/* ---------- Как заказать: линия с коробками ---------- */
+	.order {
+		padding: clamp(56px, 8vw, 112px) var(--inset);
+	}
+	.line {
+		--pipe: 14px;
+		--box: 64px;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		margin-top: clamp(32px, 5vw, 64px);
+	}
+	.line li {
+		position: relative;
+		display: grid;
+		grid-template-columns: var(--box) minmax(0, 1fr);
+		gap: 20px;
+		padding-bottom: 36px;
+	}
+	.line li:last-child {
+		padding-bottom: 0;
+	}
+	.line li:not(:last-child)::before {
+		content: '';
+		position: absolute;
+		left: calc((var(--box) - var(--pipe)) / 2);
+		top: 0;
+		bottom: 0;
+		width: var(--pipe);
+		background: linear-gradient(90deg, #4c5355, #98a09f 35%, #6b7375 60%, #33393b);
+	}
+	.line__box {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: var(--box);
+		height: var(--box);
+		background: var(--color-dark-2);
+		color: var(--color-paint);
+		font-family: var(--font-display);
+		font-weight: 900;
+		font-size: 2.3rem;
+		line-height: 1;
+	}
+	.line h3 {
+		font-size: 1.7rem;
+	}
+	.line p {
+		margin-top: 8px;
+		max-width: 50ch;
+	}
+	@media (min-width: 1000px) {
+		.line {
+			--box: 76px;
+			grid-template-columns: repeat(5, minmax(0, 1fr));
+		}
+		.line li {
+			grid-template-columns: minmax(0, 1fr);
+			align-content: start;
+			gap: 24px;
+			padding: 0 24px 0 0;
+		}
+		.line li:not(:last-child)::before {
+			left: 0;
+			right: 0;
+			top: calc((var(--box) - var(--pipe)) / 2);
+			bottom: auto;
+			width: auto;
+			height: var(--pipe);
+			background: linear-gradient(#4c5355, #98a09f 35%, #6b7375 60%, #33393b);
+		}
+	}
+
+	/* Крашеная плита */
+	.delivery {
+		display: grid;
+		gap: 12px 64px;
+		align-items: center;
+		padding: clamp(36px, 5vw, 64px) var(--inset);
+		background: var(--color-accent);
+		color: var(--color-on-accent);
+	}
+	.delivery p:last-child {
+		max-width: 44ch;
+		font-size: 1.2rem;
+		font-weight: 500;
+	}
+	.delivery__sum {
+		font-family: var(--font-display);
+		font-weight: 900;
+		font-size: clamp(3rem, 9cqw, 7rem);
+		line-height: 0.9;
+		text-transform: uppercase;
+		letter-spacing: -0.015em;
+		white-space: nowrap;
+	}
+	@media (min-width: 900px) {
+		.delivery {
+			grid-template-columns: auto minmax(0, 1fr);
 		}
 	}
 </style>

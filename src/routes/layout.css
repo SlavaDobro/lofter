@@ -1,23 +1,26 @@
 @import 'tailwindcss';
 
 /*
-  Токены. Цвета и приёмы взяты из старой Фигмы заказчика (см. SPEC.md):
-  чёрный, графит, «никель», горчица, киноварь, серый. Светлый бетон — наш фон.
+  Токены. Образ: разрез старого цеха. Кирпич, бетон, чёрная сталь, дуб.
+  Никель, горчица и киноварь остались от палитры из Фигмы заказчика (см. SPEC.md).
 */
 @theme {
-	--color-bg: #e3e4e2; /* бетон: фон страницы */
-	--color-surface: #f6f6f4; /* лист: карточки, поля, чертёж */
-	--color-text: #000000;
-	--color-text-muted: #474c4a;
-	--color-line: #000000;
-	--color-line-soft: #b9bbb7;
-	--color-dark: #2b3333; /* «никель» из палитры Фигмы: тёмные секции */
-	--color-dark-2: #222123; /* графит */
+	--color-bg: #d3d0ca; /* литой бетон */
+	--color-surface: #f1efea; /* бумага: чертёж */
+	--color-text: #141515;
+	--color-text-muted: #454440;
+	--color-line: #141515;
+	--color-dark: #23282a; /* горячекатаная сталь */
+	--color-dark-2: #17191a; /* чёрная труба: перегородка, балки */
+	--color-steel-line: #7f8a88; /* рамки полей на стали, 3:1 и выше */
+	--color-steel-line-soft: #566063;
 	--color-on-dark: #ffffff;
 	--color-on-dark-muted: #c3c9c7;
+	--color-paint: #f3eee4; /* белая краска на кирпиче */
+	--color-brick: #55302a;
 	--color-accent: #c9a84c; /* горчица */
-	--color-on-accent: #000000;
-	--color-danger: #9e3b3c; /* киноварь */
+	--color-on-accent: #141515;
+	--color-danger-on-dark: #ffc2c2;
 
 	--font-sans: 'Sofia Sans Variable', 'Segoe UI', Arial, sans-serif;
 	--font-display: 'Sofia Sans Condensed Variable', 'Arial Narrow', 'Sofia Sans Variable', Arial, sans-serif;
@@ -25,12 +28,10 @@
 
 :root {
 	--gutter: clamp(16px, 4vw, 40px);
-	--max: 1240px;
+	--max: 1320px;
 	/* отступ для блоков во всю ширину: совпадает с левым краем .wrap */
 	--inset: max(var(--gutter), calc((100cqw - var(--max)) / 2));
-	--cut: clamp(28px, 5vw, 72px); /* один скруглённый угол — приём из Фигмы */
-	--cut-sm: 22px;
-	--line: 2px;
+	--bar: clamp(8px, 0.9vw, 12px); /* толщина трубы в перегородке */
 	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -77,14 +78,41 @@ h1,
 h2,
 h3 {
 	font-family: var(--font-display);
-	font-weight: 800;
+	font-weight: 900;
 	text-transform: uppercase;
 	line-height: 1;
 	text-wrap: balance;
 }
 
+/* Заголовок раздела: крупная вывеска */
+.sign {
+	font-size: clamp(2.6rem, 14.6cqw, 8.4rem);
+	line-height: 0.88;
+	letter-spacing: -0.015em;
+}
+
 p {
 	text-wrap: pretty;
+}
+
+/* Фактуры */
+.tex-concrete {
+	/* верхний слой приглушает швы, чтобы текст на них читался */
+	background:
+		linear-gradient(rgb(211 208 202 / 0.58), rgb(211 208 202 / 0.58)),
+		var(--color-bg) url('../lib/assets/tex/concrete.webp') center top / 1400px auto;
+}
+.tex-steel {
+	background: var(--color-dark) url('../lib/assets/tex/steel.webp') center top / 1400px auto;
+	color: var(--color-on-dark);
+}
+/* Клёпаная балка: перекрытие между «этажами» страницы */
+.beam {
+	position: relative;
+	z-index: 2;
+	height: clamp(48px, 6.4vw, 92px);
+	background: var(--color-dark-2) url('../lib/assets/tex/beam.webp') center / auto 100% repeat-x;
+	box-shadow: 0 14px 22px -8px rgb(0 0 0 / 0.5);
 }
 
 .wrap {
@@ -108,21 +136,20 @@ p {
 	font-variant-numeric: tabular-nums;
 }
 
-/* Кнопка-«вкладка»: прямоугольник с одним скруглённым углом, как в макете */
+/* Кнопка: крашеная стальная пластина */
 .btn {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	gap: 10px;
-	min-height: 52px;
-	padding: 12px 26px 12px 22px;
-	border: var(--line) solid var(--color-text);
-	border-start-end-radius: var(--cut-sm);
+	min-height: 56px;
+	padding: 12px 28px;
+	border: 2px solid var(--color-accent);
 	background: var(--color-accent);
 	color: var(--color-on-accent);
 	font-family: var(--font-display);
-	font-weight: 700;
-	font-size: 1.25rem;
+	font-weight: 800;
+	font-size: 1.3rem;
 	line-height: 1.1;
 	letter-spacing: 0.02em;
 	text-transform: uppercase;
@@ -131,19 +158,14 @@ p {
 	touch-action: manipulation;
 	transition:
 		background-color 0.15s ease,
+		border-color 0.15s ease,
 		color 0.15s ease,
-		transform 0.12s ease;
+		scale 0.15s ease-out;
 }
 .btn--ghost {
+	border-color: currentColor;
 	background: transparent;
-	color: var(--color-text);
-}
-.on-dark .btn {
-	border-color: var(--color-accent);
-}
-.on-dark .btn--ghost {
-	border-color: var(--color-on-dark);
-	color: var(--color-on-dark);
+	color: inherit;
 }
 .btn[disabled] {
 	opacity: 0.6;
@@ -151,13 +173,14 @@ p {
 }
 @media (hover: hover) {
 	.btn:hover {
-		background: var(--color-text);
-		color: var(--color-bg);
+		border-color: var(--color-dark-2);
+		background: var(--color-dark-2);
+		color: var(--color-on-dark);
 	}
 	.on-dark .btn:hover {
-		background: var(--color-on-dark);
-		color: var(--color-dark);
 		border-color: var(--color-on-dark);
+		background: var(--color-on-dark);
+		color: var(--color-dark-2);
 	}
 }
 
@@ -198,5 +221,5 @@ button,
 	user-select: none;
 }
 .btn:not([disabled]):active {
-	transform: scale(0.96);
+	scale: 0.96;
 }

@@ -13,6 +13,10 @@
 	let { children }: LayoutProps = $props();
 
 	const home = resolve('/');
+	let menu = $state<HTMLDetailsElement>();
+	const closeMenu = () => {
+		if (menu) menu.open = false;
+	};
 
 	const nav = [
 		{ href: home + '#izdeliya', label: 'Изделия' },
@@ -31,7 +35,7 @@
 
 <a class="skip" href="#main">К содержанию</a>
 
-<header class="header wrap">
+<header class="header on-dark">
 	<a class="header__logo" href={home} aria-label="{site.name} — на главную"><Logo /></a>
 	<nav class="header__nav" aria-label="Разделы">
 		{#each nav as n (n.href)}
@@ -39,16 +43,35 @@
 		{/each}
 	</nav>
 	<a class="header__phone num" href={site.phoneHref}>{site.phone}</a>
+	<details class="menu" bind:this={menu}>
+		<summary>Меню</summary>
+		<nav aria-label="Разделы">
+			{#each nav as n (n.href)}
+				<a href={n.href} onclick={closeMenu}>{n.label}</a>
+			{/each}
+			<a class="num" href={site.phoneHref}>{site.phone}</a>
+		</nav>
+	</details>
 </header>
+
+<svelte:window
+	onkeydown={(e) => {
+		if (e.key === 'Escape' && menu?.open) {
+			closeMenu();
+			menu.querySelector('summary')?.focus();
+		}
+	}}
+/>
 
 <main id="main">
 	{@render children()}
 </main>
 
+<div class="beam" aria-hidden="true"></div>
 <footer class="footer on-dark" id="kontakty">
-	<div class="wrap footer__grid">
+	<div class="footer__grid">
 		<div>
-			<h2>Контакты</h2>
+			<h2 class="sign">Контакты</h2>
 			<ul class="footer__contacts">
 				<li><span>Телефон</span><a class="num" href={site.phoneHref}>{site.phone}</a></li>
 				<li><span>Телеграм</span><a href="https://t.me/{site.telegram}" rel="noopener">@{site.telegram}</a></li>
@@ -61,10 +84,8 @@
 			<a class="btn" href="{home}#raschet">Рассчитать стоимость</a>
 		</div>
 	</div>
-	<div class="wrap footer__bottom">
-		<div class="footer__logo"><Logo label={site.name} /></div>
-		<p>© 2026 {site.name}. Мебель лофт на заказ, {site.city}.</p>
-	</div>
+	<div class="footer__logo"><Logo label={site.name} /></div>
+	<p class="footer__copy">© 2026 {site.name}. Мебель лофт на заказ, {site.city}.</p>
 </footer>
 
 <style>
@@ -75,26 +96,31 @@
 		z-index: 20;
 		padding: 12px 16px;
 		background: var(--color-text);
-		color: var(--color-bg);
+		color: var(--color-on-dark);
 	}
 	.skip:focus {
 		top: 12px;
 	}
 
+	/* Шапка лежит прямо на кирпичной стене первого экрана */
 	.header {
+		position: absolute;
+		inset: 0 0 auto;
+		z-index: 10;
 		display: flex;
 		align-items: center;
 		gap: 24px;
-		padding-block: 18px;
+		padding: 18px var(--inset);
+		color: var(--color-paint);
 	}
 	.header__logo {
 		flex-shrink: 0;
 		width: 104px;
-		color: var(--color-text);
+		color: inherit;
 	}
 	.header__nav {
 		display: none;
-		gap: 4px 26px;
+		gap: 4px 28px;
 		margin-inline-start: auto;
 	}
 	.header__nav a,
@@ -103,11 +129,12 @@
 		align-items: center;
 		min-height: 44px;
 		color: inherit;
+		font-weight: 600;
 		text-decoration: none;
 	}
 	.header__phone {
-		margin-inline-start: auto;
-		font-weight: 600;
+		display: none;
+		margin-inline-start: 8px;
 		white-space: nowrap;
 	}
 	@media (hover: hover) {
@@ -118,6 +145,51 @@
 			text-underline-offset: 0.3em;
 		}
 	}
+
+	.menu {
+		position: relative;
+		margin-inline-start: auto;
+	}
+	.menu summary {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 6px 18px;
+		background: var(--color-dark-2);
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: 1.15rem;
+		text-transform: uppercase;
+		list-style: none;
+		cursor: pointer;
+		user-select: none;
+		-webkit-user-select: none;
+	}
+	.menu summary::-webkit-details-marker {
+		display: none;
+	}
+	.menu nav {
+		position: absolute;
+		top: 100%;
+		right: 0;
+		width: min(300px, calc(100cqw - 2 * var(--gutter)));
+		padding: 6px 20px 12px;
+		background: var(--color-dark-2);
+	}
+	.menu nav a {
+		display: flex;
+		align-items: center;
+		min-height: 50px;
+		border-bottom: 1px solid var(--color-steel-line-soft);
+		color: var(--color-on-dark);
+		font-size: 1.1rem;
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.menu nav a:last-child {
+		border-bottom: 0;
+		color: var(--color-accent);
+	}
 	@media (min-width: 900px) {
 		.header__logo {
 			width: 128px;
@@ -126,14 +198,20 @@
 			display: flex;
 		}
 		.header__phone {
-			margin-inline-start: 12px;
+			display: inline-flex;
+		}
+		.menu {
+			display: none;
 		}
 	}
 
+	/* Подвал: та же кирпичная стена, но ночью */
 	.footer {
-		background: #000;
-		color: var(--color-on-dark);
-		padding-block: clamp(48px, 7vw, 88px) calc(28px + env(safe-area-inset-bottom));
+		background:
+			linear-gradient(rgb(20 14 12 / 0.38), rgb(20 14 12 / 0.62)),
+			var(--color-brick) url('../lib/assets/tex/brick.webp') center top / 1100px auto;
+		color: var(--color-paint);
+		padding: clamp(56px, 8vw, 112px) var(--inset) calc(28px + env(safe-area-inset-bottom));
 	}
 	.footer__grid {
 		display: grid;
@@ -142,17 +220,13 @@
 	}
 	@media (min-width: 860px) {
 		.footer__grid {
-			grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-			gap: 64px;
+			grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+			gap: 80px;
 		}
 	}
-	.footer h2 {
-		font-size: clamp(2.1rem, 5.4vw, 3.4rem);
-		color: var(--color-accent);
-	}
 	.footer__contacts {
-		margin-top: 24px;
-		border-top: 1px solid #4a4a4a;
+		margin-top: 32px;
+		border-top: 2px solid var(--color-paint);
 	}
 	.footer__contacts li {
 		display: flex;
@@ -160,12 +234,9 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 2px 20px;
-		min-height: 56px;
-		padding: 4px 0;
-		border-bottom: 1px solid #4a4a4a;
-	}
-	.footer__contacts span {
-		color: var(--color-on-dark-muted);
+		min-height: 60px;
+		padding: 6px 0;
+		border-bottom: 1px solid rgb(243 238 228 / 0.4);
 	}
 	.footer__contacts a {
 		display: inline-flex;
@@ -174,8 +245,8 @@
 	}
 	.footer__contacts a,
 	.footer__contacts b {
-		font-size: 1.2rem;
-		font-weight: 600;
+		font-size: 1.25rem;
+		font-weight: 700;
 		color: inherit;
 		text-decoration: none;
 	}
@@ -188,22 +259,20 @@
 		align-self: end;
 	}
 	.footer__side p {
-		max-width: 38ch;
+		max-width: 36ch;
 		margin-bottom: 24px;
-		font-size: 1.15rem;
+		font-size: 1.2rem;
 	}
-	.footer__bottom {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		justify-content: space-between;
-		gap: 20px;
-		margin-top: clamp(48px, 7vw, 88px);
-		color: var(--color-on-dark-muted);
-		font-size: 0.94rem;
-	}
+	/* Логотип краской во всю стену: сквозь него видны швы кирпича */
 	.footer__logo {
-		width: min(260px, 60vw);
-		color: var(--color-on-dark);
+		margin-top: clamp(56px, 9vw, 128px);
+		color: var(--color-paint);
+		mask:
+			url('../lib/assets/tex/brick-worn.webp') center top / 1100px auto luminance,
+			linear-gradient(#555, #555) luminance;
+	}
+	.footer__copy {
+		margin-top: 28px;
+		font-size: 0.94rem;
 	}
 </style>

@@ -429,8 +429,8 @@
 		padding: 0;
 		margin-bottom: 14px;
 		font-family: var(--font-display);
-		font-weight: 800;
-		font-size: 1.5rem;
+		font-weight: 900;
+		font-size: 1.8rem;
 		line-height: 1.1;
 		text-transform: uppercase;
 		color: var(--color-accent);
@@ -466,8 +466,7 @@
 		gap: 8px;
 		min-height: 46px;
 		padding: 8px 16px;
-		border: 1.5px solid #7f8a88;
-		border-start-end-radius: 14px;
+		border: 1.5px solid var(--color-steel-line);
 		color: var(--color-on-dark);
 		line-height: 1.2;
 		transition:
@@ -557,27 +556,28 @@
 		touch-action: pan-y;
 	}
 	.range::-webkit-slider-runnable-track {
-		height: 2px;
-		background: #7f8a88;
+		height: 6px;
+		background: var(--color-dark-2);
+		box-shadow: 0 1px 0 var(--color-steel-line);
 	}
 	.range::-moz-range-track {
-		height: 2px;
-		background: #7f8a88;
+		height: 6px;
+		background: var(--color-dark-2);
+		box-shadow: 0 1px 0 var(--color-steel-line);
 	}
 	.range::-webkit-slider-thumb {
 		-webkit-appearance: none;
 		width: 22px;
-		height: 30px;
+		height: 34px;
 		margin-top: -14px;
 		border: 0;
-		border-start-end-radius: 9px;
 		background: var(--color-accent);
 	}
 	.range::-moz-range-thumb {
 		width: 22px;
-		height: 30px;
+		height: 34px;
 		border: 0;
-		border-radius: 0 9px 0 0;
+		border-radius: 0;
 		background: var(--color-accent);
 	}
 	.range:focus-visible {
@@ -589,7 +589,7 @@
 		width: 100%;
 		min-height: 46px;
 		padding: 8px 12px;
-		border: 1.5px solid #7f8a88;
+		border: 1.5px solid var(--color-steel-line);
 		border-radius: 0;
 		background: transparent;
 		color: var(--color-on-dark);
@@ -615,7 +615,7 @@
 	.stepper {
 		display: inline-flex;
 		align-items: center;
-		border: 1.5px solid #7f8a88;
+		border: 1.5px solid var(--color-steel-line);
 	}
 	.stepper button {
 		width: 46px;
@@ -675,7 +675,6 @@
 		display: block;
 		width: 100%;
 		height: 100%;
-		border-start-start-radius: 14px;
 		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
 	}
 	.swatch input:checked + span {
@@ -694,7 +693,7 @@
 	}
 	.price__value {
 		font-family: var(--font-display);
-		font-weight: 800;
+		font-weight: 900;
 		/* размер от ширины колонки: обычная вилка встаёт в одну строку и на 320px */
 		font-size: clamp(1.75rem, 10.6cqi, 3.9rem);
 		line-height: 1.05;
@@ -711,7 +710,7 @@
 	}
 	.lines {
 		margin-top: 18px;
-		border-top: 1px solid #5d6866;
+		border-top: 1px solid var(--color-steel-line-soft);
 	}
 	.lines > div {
 		display: flex;
@@ -719,7 +718,7 @@
 		align-items: baseline;
 		gap: 16px;
 		padding: 10px 0;
-		border-bottom: 1px solid #5d6866;
+		border-bottom: 1px solid var(--color-steel-line-soft);
 	}
 	.lines dt small {
 		display: block;
@@ -748,7 +747,7 @@
 		margin-inline: calc(-1 * var(--gutter));
 		padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom));
 		background: var(--color-dark-2);
-		border-top: 1px solid #5d6866;
+		border-top: 1px solid var(--color-steel-line-soft);
 	}
 	.bar p {
 		font-family: var(--font-display);
@@ -776,7 +775,7 @@
 	.lead {
 		margin-top: 48px;
 		padding-top: 32px;
-		border-top: var(--line) solid var(--color-on-dark);
+		border-top: 2px solid var(--color-on-dark);
 		scroll-margin-top: 24px;
 	}
 	.lead h3 {
@@ -811,7 +810,7 @@
 	}
 	.err {
 		margin-top: 6px;
-		color: #ffc2c2;
+		color: var(--color-danger-on-dark);
 		font-size: 0.94rem;
 	}
 	.lead__foot {
