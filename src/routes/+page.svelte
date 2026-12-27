@@ -2,7 +2,7 @@
 	import { asset, resolve } from '$app/paths';
 	import Calculator from '#lib/components/Calculator.svelte';
 	import { pick } from '#lib/pick.svelte.js';
-	import { PRICING, defaultSpec, estimate, priceFrom, rub, type ProductId } from '#lib/pricing.js';
+	import { PRICING, defaultSpec, priceFrom, rub, type ProductId } from '#lib/pricing.js';
 	import { frameColors, site } from '#lib/site.js';
 
 	const home = resolve('/');
@@ -10,7 +10,6 @@
 
 	// Стол с первого экрана — тот же, что калькулятор показывает по умолчанию
 	const heroSpec = defaultSpec('table');
-	const heroEst = estimate(heroSpec);
 
 	const products: { id: ProductId; title: string; text: string; image: string; alt: string }[] = [
 		{
@@ -70,6 +69,28 @@
 			text: `Вы оплачиваете оставшиеся 50\u00A0% и забираете заказ: самовывоз у ${site.pickup}, Яндекс Доставка или транспортная компания в регионы.`
 		}
 	];
+
+	// Грузы на кран-балке качнутся один раз, когда блок появится на экране
+	let rail = $state<HTMLElement>();
+	let railWidth = $state(0);
+	let railScroll = $state(false);
+	let arrived = $state(false);
+	$effect(() => {
+		if (rail && railWidth) railScroll = rail.scrollWidth > rail.clientWidth + 1;
+	});
+	$effect(() => {
+		if (!rail) return;
+		const io = new IntersectionObserver(
+			([e]) => {
+				if (!e.isIntersecting) return;
+				arrived = true;
+				io.disconnect();
+			},
+			{ threshold: 0.35 }
+		);
+		io.observe(rail);
+		return () => io.disconnect();
+	});
 
 	const title = `Мебель лофт на заказ в Москве: столы, барные стойки, стеллажи | ${site.name}`;
 	const description =
@@ -137,11 +158,6 @@
 <div class="beam" aria-hidden="true"></div>
 
 <section class="tex-concrete goods" aria-labelledby="izdeliya">
-	<p class="caption">
-		Стол на фото: дуб {heroSpec.thickness}&nbsp;мм, каркас 40×40&nbsp;мм,
-		<span class="num nw">{heroSpec.length} × {heroSpec.depth} × {heroSpec.height} мм</span>. По калькулятору
-		<span class="num nw">{rub(heroEst.low).replace('\u00A0₽', '')} – {rub(heroEst.high)}</span>.
-	</p>
 	<h2 class="sign" id="izdeliya">Изделия</h2>
 	<!-- Стальная перегородка с переплётом: каркас из той же трубы, что и мебель -->
 	<ul class="partition">
@@ -177,9 +193,6 @@
 <section class="tex-steel on-dark shop" aria-labelledby="raschet">
 	<div class="wrap">
 		<h2 class="sign" id="raschet">Расчёт стоимости</h2>
-		<p class="intro">
-			Выберите изделие, задайте размеры и материалы. Цена и чертёж пересчитываются сразу.
-		</p>
 		<Calculator />
 	</div>
 </section>
@@ -299,24 +312,51 @@
 
 <section class="tex-concrete order" aria-labelledby="zakaz">
 	<h2 class="sign" id="zakaz">Как заказать</h2>
-	<!-- Шаги нанизаны на трубу, как распаечные коробки на проводку в цеху -->
-	<ol class="line">
-		{#each steps as st, i (st.title)}
-			<li>
-				<span class="line__box num" aria-hidden="true">{i + 1}</span>
-				<div>
+	<!-- Кран-балка: на каждой цепи висит то, что происходит на этом шаге. На телефоне балка листается вбок -->
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<div
+		class="crane"
+		role="region"
+		aria-label="Пять шагов заказа"
+		tabindex={railScroll ? 0 : undefined}
+		bind:this={rail}
+		bind:clientWidth={railWidth}
+	>
+		<ol class={['loads', { arrived }]}>
+			{#each steps as st, i (st.title)}
+				<li style:--i={i}>
+					<div class="load">
+						<span class="load__n num" aria-hidden="true">{i + 1}</span>
+						<i class="trolley" aria-hidden="true"></i>
+						<img
+							src={img(`step-${i + 1}-360`)}
+							srcset="{img(`step-${i + 1}-360`)} 360w, {img(`step-${i + 1}-640`)} 640w"
+							sizes="(min-width: 1000px) 20vw, 260px"
+							width="640"
+							height="960"
+							alt=""
+							loading="lazy"
+							decoding="async"
+						/>
+					</div>
 					<h3>{st.title}</h3>
 					<p>{st.text}</p>
-				</div>
-			</li>
-		{/each}
-	</ol>
-</section>
+				</li>
+			{/each}
+		</ol>
+	</div>
 
-<aside class="delivery" aria-label="Бесплатная доставка">
-	<p class="delivery__sum num">от {rub(site.freeDeliveryFrom)}</p>
-	<p>При заказе на эту сумму доставка по Москве в пределах МКАД или до транспортной компании бесплатная.</p>
-</aside>
+	<aside class="crate" aria-label="Бесплатная доставка">
+		<picture>
+			<source media="(min-width: 760px)" srcset={img('crate-wide')} width="1536" height="432" />
+			<img src={img('crate-m')} width="940" height="626" alt="" loading="lazy" decoding="async" />
+		</picture>
+		<div class="crate__text">
+			<p class="crate__big num">От {rub(site.freeDeliveryFrom)} доставка бесплатно</p>
+			<p>По Москве в пределах МКАД или до транспортной компании.</p>
+		</div>
+	</aside>
+</section>
 
 <style>
 	/* ---------- Первый экран: краска по кирпичу ---------- */
@@ -523,10 +563,6 @@
 	}
 
 	/* ---------- Изделия: стальная перегородка ---------- */
-	.caption {
-		padding: 28px var(--inset) 0;
-		color: var(--color-text-muted);
-	}
 	.goods .sign {
 		padding: clamp(48px, 7vw, 96px) var(--inset) clamp(24px, 3vw, 40px);
 	}
@@ -655,12 +691,6 @@
 	/* ---------- Расчёт ---------- */
 	.shop {
 		padding-block: clamp(56px, 8vw, 112px);
-	}
-	.intro {
-		max-width: 46ch;
-		margin: 24px 0 clamp(36px, 5vw, 64px);
-		font-size: 1.2rem;
-		color: var(--color-on-dark-muted);
 	}
 
 	/* ---------- Материалы в натуре ---------- */
@@ -852,104 +882,177 @@
 		}
 	}
 
-	/* ---------- Как заказать: линия с коробками ---------- */
+	/* ---------- Как заказать: кран-балка ---------- */
 	.order {
-		padding: clamp(56px, 8vw, 112px) var(--inset);
+		padding-top: clamp(56px, 8vw, 112px);
+		overflow: clip;
 	}
-	.line {
-		--pipe: 14px;
-		--box: 64px;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		margin-top: clamp(32px, 5vw, 64px);
+	.order .sign {
+		padding: 0 var(--inset) clamp(28px, 4vw, 56px);
 	}
-	.line li {
+	.crane {
+		--rail: 30px;
 		position: relative;
-		display: grid;
-		grid-template-columns: var(--box) minmax(0, 1fr);
-		gap: 20px;
-		padding-bottom: 36px;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x proximity;
+		scroll-padding-inline: var(--inset);
+		scrollbar-width: none;
 	}
-	.line li:last-child {
-		padding-bottom: 0;
+	.crane::-webkit-scrollbar {
+		display: none;
 	}
-	.line li:not(:last-child)::before {
-		content: '';
+	.crane:focus-visible {
+		outline-offset: -4px;
+	}
+	/* двутавр: полки светлее, стенка в тени */
+	.loads {
+		display: flex;
+		width: max-content;
+		min-width: 100%;
+		padding-inline: var(--inset);
+		background: linear-gradient(#5d6568 0 2px, #2c3133 2px 7px, #0f1112 7px 9px, #1d2122 9px 21px, #0f1112 21px 23px, #3b4244 23px 25px, #23282a 25px 30px)
+			top / 100% var(--rail) no-repeat;
+	}
+	.loads li {
+		flex: 0 0 min(74cqw, 290px);
+		scroll-snap-align: start;
+		padding-inline-end: 28px;
+	}
+	.load {
+		position: relative;
+		padding-top: var(--rail);
+		margin-bottom: 20px;
+	}
+	/* Номер набит краской прямо на бетоне, груз висит перед ним */
+	.load__n {
 		position: absolute;
-		left: calc((var(--box) - var(--pipe)) / 2);
-		top: 0;
-		bottom: 0;
-		width: var(--pipe);
-		background: linear-gradient(90deg, #4c5355, #98a09f 35%, #6b7375 60%, #33393b);
-	}
-	.line__box {
-		position: relative;
-		display: grid;
-		place-items: center;
-		width: var(--box);
-		height: var(--box);
-		background: var(--color-dark-2);
-		color: var(--color-paint);
+		left: 0;
+		top: calc(var(--rail) + 14px);
 		font-family: var(--font-display);
 		font-weight: 900;
-		font-size: 2.3rem;
-		line-height: 1;
+		font-size: 7.4rem;
+		line-height: 0.8;
+		letter-spacing: -0.02em;
+		mask: url('../lib/assets/tex/brick-worn.webp') center / 420px luminance, linear-gradient(#a0a0a0, #a0a0a0) luminance;
 	}
-	.line h3 {
-		font-size: 1.7rem;
+	.trolley {
+		position: absolute;
+		z-index: 1;
+		left: 50%;
+		top: 13px;
+		width: 62px;
+		height: 32px;
+		translate: -50% 0;
+		background:
+			radial-gradient(circle at 14px 9px, #6d7679 0 2.5px, #0d0f10 3px 7px, transparent 7.5px),
+			radial-gradient(circle at 48px 9px, #6d7679 0 2.5px, #0d0f10 3px 7px, transparent 7.5px),
+			linear-gradient(#4b5355, #2a2f31 30%, #17191a);
+		box-shadow: 0 4px 6px -2px rgb(0 0 0 / 0.55);
 	}
-	.line p {
+	.load img {
+		position: relative;
+		display: block;
+		width: 100%;
+		height: auto;
+		margin-top: -6px;
+		transform-origin: 50% 0;
+		filter: drop-shadow(10px 14px 9px rgb(0 0 0 / 0.3));
+	}
+	.loads h3 {
+		font-size: 1.75rem;
+	}
+	.loads p {
 		margin-top: 8px;
-		max-width: 50ch;
 	}
 	@media (min-width: 1000px) {
-		.line {
-			--box: 76px;
+		.crane {
+			overflow: visible;
+		}
+		.loads {
+			display: grid;
 			grid-template-columns: repeat(5, minmax(0, 1fr));
-		}
-		.line li {
-			grid-template-columns: minmax(0, 1fr);
-			align-content: start;
-			gap: 24px;
-			padding: 0 24px 0 0;
-		}
-		.line li:not(:last-child)::before {
-			left: 0;
-			right: 0;
-			top: calc((var(--box) - var(--pipe)) / 2);
-			bottom: auto;
+			gap: clamp(20px, 2.4vw, 36px);
 			width: auto;
-			height: var(--pipe);
-			background: linear-gradient(#4c5355, #98a09f 35%, #6b7375 60%, #33393b);
+		}
+		.loads li {
+			padding: 0;
+		}
+		.load__n {
+			font-size: clamp(6.6rem, 9cqw, 8.2rem);
+		}
+		.loads h3 {
+			font-size: clamp(1.35rem, 1.9cqw, 1.64rem);
+		}
+	}
+	/* Груз приехал и успокаивается: затухающий маятник */
+	@media (prefers-reduced-motion: no-preference) {
+		.arrived img {
+			animation: settle 2.6s calc(var(--i) * 0.09s) ease-in-out both;
+		}
+	}
+	@keyframes settle {
+		0% {
+			transform: rotate(0);
+		}
+		14% {
+			transform: rotate(3.4deg);
+		}
+		34% {
+			transform: rotate(-2.3deg);
+		}
+		54% {
+			transform: rotate(1.3deg);
+		}
+		74% {
+			transform: rotate(-0.6deg);
+		}
+		100% {
+			transform: rotate(0);
 		}
 	}
 
-	/* Крашеная плита */
-	.delivery {
-		display: grid;
-		gap: 12px 64px;
-		align-items: center;
-		padding: clamp(36px, 5vw, 64px) var(--inset);
-		background: var(--color-accent);
-		color: var(--color-on-accent);
+	/* Ящик стоит на полу мастерской, надпись по трафарету */
+	.crate {
+		position: relative;
+		margin: clamp(48px, 7vw, 96px) var(--inset) 0;
+		color: #1b110a;
+		box-shadow: 0 0 34px 4px rgb(0 0 0 / 0.42);
 	}
-	.delivery p:last-child {
-		max-width: 44ch;
-		font-size: 1.2rem;
-		font-weight: 500;
+	.crate img {
+		display: block;
+		width: 100%;
+		height: auto;
 	}
-	.delivery__sum {
+	.crate__text {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		padding: 0 15% 4.5%;
+		mix-blend-mode: multiply;
+		font-weight: 600;
+		font-size: clamp(1rem, 1.7cqw, 1.35rem);
+		line-height: 1.35;
+	}
+	.crate__big {
+		margin-bottom: 0.18em;
 		font-family: var(--font-display);
 		font-weight: 900;
-		font-size: clamp(3rem, 9cqw, 7rem);
-		line-height: 0.9;
+		font-size: clamp(2.1rem, 10.6cqw, 3.6rem);
+		line-height: 0.94;
+		letter-spacing: -0.01em;
 		text-transform: uppercase;
-		letter-spacing: -0.015em;
-		white-space: nowrap;
+		text-wrap: balance;
 	}
-	@media (min-width: 900px) {
-		.delivery {
-			grid-template-columns: auto minmax(0, 1fr);
+	@media (min-width: 760px) {
+		.crate__text {
+			justify-content: center;
+			padding: 0 11%;
+		}
+		.crate__big {
+			font-size: clamp(3rem, 6.6cqw, 6.2rem);
 		}
 	}
 </style>

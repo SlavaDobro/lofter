@@ -92,6 +92,8 @@ export interface ProductRule {
 	woodPart: string;
 	dims: DimRule[];
 	shelves?: { min: number; max: number; def: number };
+	/** готовые размеры: из расчёта 600 мм стола на человека */
+	presets: { label: string; size: Partial<Pick<Spec, DimKey | 'shelves'>> }[];
 	defaults: Partial<Spec>;
 }
 
@@ -105,6 +107,11 @@ export const PRODUCTS: ProductRule[] = [
 			{ key: 'depth', label: 'Ширина', min: 500, max: 1200, step: 50, def: 800 },
 			{ key: 'height', label: 'Высота', min: 700, max: 800, step: 10, def: 750 }
 		],
+		presets: [
+			{ label: 'На 4 человека', size: { length: 1200, depth: 800 } },
+			{ label: 'На 6 человек', size: { length: 1800, depth: 800 } },
+			{ label: 'На 8 человек', size: { length: 2400, depth: 900 } }
+		],
 		defaults: { wood: 'oak', thickness: 40, profile: 'p40' }
 	},
 	{
@@ -115,6 +122,11 @@ export const PRODUCTS: ProductRule[] = [
 			{ key: 'length', label: 'Длина', min: 1000, max: 4000, step: 50, def: 2200 },
 			{ key: 'depth', label: 'Глубина', min: 350, max: 700, step: 10, def: 450 },
 			{ key: 'height', label: 'Высота', min: 1000, max: 1200, step: 10, def: 1100 }
+		],
+		presets: [
+			{ label: 'На 2 места', size: { length: 1200 } },
+			{ label: 'На 3 места', size: { length: 1800 } },
+			{ label: 'На 4 места', size: { length: 2400 } }
 		],
 		defaults: { wood: 'oak', thickness: 40, profile: 'p40' }
 	},
@@ -128,6 +140,11 @@ export const PRODUCTS: ProductRule[] = [
 			{ key: 'height', label: 'Высота', min: 900, max: 2600, step: 50, def: 2000 }
 		],
 		shelves: { min: 2, max: 7, def: 5 },
+		presets: [
+			{ label: 'Низкий', size: { length: 1200, height: 900, shelves: 3 } },
+			{ label: 'Узкий', size: { length: 800, height: 2000, shelves: 5 } },
+			{ label: 'Широкий', size: { length: 1800, height: 2000, shelves: 5 } }
+		],
 		defaults: { wood: 'ash', thickness: 30, profile: 'p20' }
 	},
 	{
@@ -135,6 +152,10 @@ export const PRODUCTS: ProductRule[] = [
 		label: 'Барный стул',
 		woodPart: 'Сиденье',
 		dims: [{ key: 'height', label: 'Высота сиденья', min: 600, max: 800, step: 10, def: 750 }],
+		presets: [
+			{ label: 'К столешнице 900\u00A0мм', size: { height: 650 } },
+			{ label: 'К стойке 1100\u00A0мм', size: { height: 800 } }
+		],
 		defaults: { wood: 'oak', thickness: 30, profile: 'p20', length: 340, depth: 340, qty: 4 }
 	},
 	{
@@ -145,6 +166,10 @@ export const PRODUCTS: ProductRule[] = [
 			{ key: 'length', label: 'Длина', min: 1200, max: 4000, step: 50, def: 2000 },
 			{ key: 'depth', label: 'Глубина', min: 500, max: 900, step: 10, def: 600 },
 			{ key: 'height', label: 'Высота', min: 1000, max: 1200, step: 10, def: 1100 }
+		],
+		presets: [
+			{ label: 'На 1 сотрудника', size: { length: 1400 } },
+			{ label: 'На 2 сотрудников', size: { length: 2400 } }
 		],
 		defaults: { wood: 'oak', thickness: 40, profile: 'p40' }
 	}
